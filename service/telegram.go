@@ -19,9 +19,8 @@ import (
 const (
 	queueSize     = 16
 	tgHTTPTimeout = 15 * time.Second
-	siteURL       = "https://pcddkj.com/"
-	nangongURL    = "https://t.me/ng99"
-	statsCallback = "stats_query"
+	sponsorText = "28圈广告赞助商🤝娱乐送积分"
+	sponsorURL  = "https://t.me/ak000"
 )
 
 var msgIDKey = []byte(`"message_id":`)
@@ -205,11 +204,7 @@ func formatMessage(r *DrawResult) string {
 func buildKeyboard() string {
 	rows := [][]keyboardButton{
 		{
-			{Text: "📉统计", CallbackData: statsCallback},
-			{Text: "🇨🇦预测开奖网", URL: siteURL},
-		},
-		{
-			{Text: "🏆南宫集团官方频道", URL: nangongURL},
+			{Text: sponsorText, URL: sponsorURL},
 		},
 	}
 	keyboardJSON, _ := json.Marshal(struct {
@@ -239,9 +234,6 @@ func (ts *TelegramService) StartUpdateHandler() {
 
 func (ts *TelegramService) handleUpdate(update tgbotapi.Update) {
 	if update.CallbackQuery != nil {
-		if update.CallbackQuery.Data == statsCallback {
-			ts.handleStatsQuery(update.CallbackQuery)
-		}
 		return
 	}
 	msg := update.Message
