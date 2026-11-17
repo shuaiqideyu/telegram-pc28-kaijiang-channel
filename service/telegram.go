@@ -45,22 +45,23 @@ type TelegramService struct {
 }
 
 func NewTelegramService(cfg *config.Config) (*TelegramService, error) {
-	bot, err := tgbotapi.NewBotAPI(cfg.BotToken)
+	tp := ipv4Transport()
+	tp.MaxIdleConnsPerHost = 3
+	tp.IdleConnTimeout = 180 * time.Second
+	hc := &http.Client{Timeout: tgHTTPTimeout, Transport: tp}
+	root := strings.TrimRight(cfg.APIBase, "/")
+	bot, err := tgbotapi.NewBotAPIWithClient(cfg.BotToken, root+"/bot%s/%s", &http.Client{Timeout: 75 * time.Second, Transport: tp})
 	if err != nil {
 		return nil, fmt.Errorf("初始化Telegram Bot失败: %v", err)
 	}
 	log.Printf("Telegram Bot授权成功: @%s", bot.Self.UserName)
-
-	tp := ipv4Transport()
-	tp.MaxIdleConnsPerHost = 3
-	tp.IdleConnTimeout = 180 * time.Second
 	log.Printf("[TG] HTTP客户端就绪 (IPv4, %s)", tgHTTPTimeout)
 
-	base := "https://api.telegram.org/bot" + cfg.BotToken
+	base := root + "/bot" + cfg.BotToken
 	ts := &TelegramService{
 		bot:       bot,
 		channelID: cfg.ChannelID,
-		hc:        &http.Client{Timeout: tgHTTPTimeout, Transport: tp},
+		hc:        hc,
 		sendURL:   base + "/sendMessage",
 		photoURL:  base + "/sendPhoto",
 		meURL:     base + "/getMe",

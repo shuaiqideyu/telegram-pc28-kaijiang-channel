@@ -12,6 +12,7 @@ import (
 type Config struct {
 	BotToken  string
 	ChannelID int64
+	APIBase   string
 	Yu28Base  string
 	Yu28Key   string
 	DebugDM   bool
@@ -28,18 +29,19 @@ func NewConfig() (*Config, error) {
 	cfg := &Config{
 		BotToken:  os.Getenv("TELEGRAM_BOT_TOKEN"),
 		ChannelID: chID,
+		APIBase:   strings.TrimRight(strings.TrimSpace(os.Getenv("TELEGRAM_API_BASE")), "/"),
 		Yu28Base:  strings.TrimRight(strings.TrimSpace(os.Getenv("YU28_BASE")), "/"),
 		Yu28Key:   strings.TrimSpace(os.Getenv("YU28_API_KEY")),
 		DebugDM:   parseBoolEnv(os.Getenv("DEBUG_DM")),
+	}
+	if cfg.APIBase == "" {
+		cfg.APIBase = "https://api.telegram.org"
 	}
 	if cfg.Yu28Base == "" {
 		cfg.Yu28Base = "https://yu28.top"
 	}
 	if cfg.BotToken == "" {
 		return nil, fmt.Errorf("缺少 TELEGRAM_BOT_TOKEN")
-	}
-	if cfg.Yu28Key == "" {
-		return nil, fmt.Errorf("缺少 YU28_API_KEY")
 	}
 	return cfg, nil
 }
