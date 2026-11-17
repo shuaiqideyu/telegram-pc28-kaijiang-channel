@@ -16,7 +16,7 @@ func TestBuildKeyboard(t *testing.T) {
 		t.Fatalf("keyboard=%+v", kb.InlineKeyboard)
 	}
 	btn := kb.InlineKeyboard[0][0]
-	if btn.Text != sponsorText || btn.URL != sponsorURL || btn.CallbackData != "" {
+	if btn.Text != sponsorText || btn.URL != sponsorURL || btn.Style != "success" || btn.CallbackData != "" {
 		t.Fatalf("button=%+v", btn)
 	}
 }

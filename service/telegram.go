@@ -9,6 +9,7 @@ import (
 	"log"
 	"mime/multipart"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -19,8 +20,9 @@ import (
 const (
 	queueSize     = 16
 	tgHTTPTimeout = 15 * time.Second
-	sponsorText = "28圈广告赞助商🤝娱乐送积分"
-	sponsorURL  = "https://t.me/ak000"
+	sponsorText   = "28圈广告赞助商🤝娱乐送积分"
+	sponsorURL    = "https://t.me/ak000"
+	buttonMsgFile = "button_msg.json"
 )
 
 var msgIDKey = []byte(`"message_id":`)
@@ -29,6 +31,7 @@ type keyboardButton struct {
 	Text         string `json:"text"`
 	CallbackData string `json:"callback_data,omitempty"`
 	URL          string `json:"url,omitempty"`
+	Style        string `json:"style,omitempty"`
 }
 
 type TelegramService struct {
@@ -38,9 +41,11 @@ type TelegramService struct {
 	hc       *http.Client
 	sendURL  string
 	photoURL string
+	editURL  string
 	meURL    string
 
-	queue chan *DrawResult
+	queue       chan *DrawResult
+	buttonMsgID int
 }
 
 func NewTelegramService(cfg *config.Config) (*TelegramService, error) {
@@ -58,13 +63,15 @@ func NewTelegramService(cfg *config.Config) (*TelegramService, error) {
 
 	base := root + "/bot" + cfg.BotToken
 	ts := &TelegramService{
-		bot:       bot,
-		channelID: cfg.ChannelID,
-		hc:        hc,
-		sendURL:   base + "/sendMessage",
-		photoURL:  base + "/sendPhoto",
-		meURL:     base + "/getMe",
-		queue:     make(chan *DrawResult, queueSize),
+		bot:         bot,
+		channelID:   cfg.ChannelID,
+		hc:          hc,
+		sendURL:     base + "/sendMessage",
+		photoURL:    base + "/sendPhoto",
+		editURL:     base + "/editMessageReplyMarkup",
+		meURL:       base + "/getMe",
+		queue:       make(chan *DrawResult, queueSize),
+		buttonMsgID: loadButtonMsgID(cfg.ChannelID),
 	}
 	ts.ping()
 	go ts.keepAlive()
@@ -147,6 +154,32 @@ func (ts *TelegramService) sendOneTo(chatID int64, r *DrawResult) {
 	}
 
 	log.Printf("[OK] %d期 TG播报完成(%s) chat=%d msgID=%d [%v]", r.Qihao, via, chatID, msgID, time.Since(start))
+	if chatID == ts.channelID {
+		ts.keepLatestButton(chatID, msgID)
+	}
+}
+
+func (ts *TelegramService) keepLatestButton(chatID int64, msgID int) {
+	prev := ts.buttonMsgID
+	if prev > 0 && prev != msgID {
+		ts.clearKeyboard(chatID, prev)
+	}
+	ts.buttonMsgID = msgID
+	saveButtonMsgID(chatID, msgID)
+}
+
+func (ts *TelegramService) clearKeyboard(chatID int64, messageID int) {
+	body := fmt.Sprintf(`{"chat_id":%d,"message_id":%d,"reply_markup":{"inline_keyboard":[]}}`, chatID, messageID)
+	resp, err := ts.hc.Post(ts.editURL, "application/json", strings.NewReader(body))
+	if err != nil {
+		log.Printf("[WARN] 去掉上期按钮失败 msgID=%d: %v", messageID, err)
+		return
+	}
+	data, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if !bytes.Contains(data, []byte(`"ok":true`)) {
+		log.Printf("[WARN] 去掉上期按钮失败 msgID=%d: %s", messageID, data)
+	}
 }
 
 func (ts *TelegramService) sendText(chatID int64, message, keyboardJSON string) ([]byte, error) {
@@ -201,10 +234,37 @@ func formatMessage(r *DrawResult) string {
 		r.Qihao, r.Numbers[0], r.Numbers[1], r.Numbers[2], r.Sum, r.SizeType, r.ParityType, pattern)
 }
 
+type buttonMsgState struct {
+	ChatID    int64 `json:"chat_id"`
+	MessageID int   `json:"message_id"`
+}
+
+func loadButtonMsgID(chatID int64) int {
+	data, err := os.ReadFile(buttonMsgFile)
+	if err != nil {
+		return 0
+	}
+	var state buttonMsgState
+	if json.Unmarshal(data, &state) != nil || state.ChatID != chatID {
+		return 0
+	}
+	return state.MessageID
+}
+
+func saveButtonMsgID(chatID int64, messageID int) {
+	data, err := json.Marshal(buttonMsgState{ChatID: chatID, MessageID: messageID})
+	if err != nil {
+		return
+	}
+	if err := os.WriteFile(buttonMsgFile, data, 0o644); err != nil {
+		log.Printf("[WARN] 记下最新按钮消息失败: %v", err)
+	}
+}
+
 func buildKeyboard() string {
 	rows := [][]keyboardButton{
 		{
-			{Text: sponsorText, URL: sponsorURL},
+			{Text: sponsorText, URL: sponsorURL, Style: "success"},
 		},
 	}
 	keyboardJSON, _ := json.Marshal(struct {
