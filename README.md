@@ -174,11 +174,19 @@ make test
 
 ---
 
+## 生产（开奖频道）
+
+这是频道机器人 `@bobao28bot` 的源码，Go 模块名 `kan28`。大杂烩目录 `/www/wwwroot/开奖频道` 保存这份 git 仓库。`go build -o kan28 .` 的二进制留在同一目录，编译完不删除源码。
+
+不要把 `gb28bot` 或预测机器人的程序放进这个目录。开奖图只在 `assets/draw_bg.jpg` 上画期号和四个球，不发走势表。
+
+服务名 `kan28`。更新时在该目录拉这份仓库、重新编译 `kan28`，只重启 `kan28`。
+
 ## 部署建议
 
-1. 服务器安装 Go，或直接上传 `make linux` 得到的 `bobao-linux`。
-2. 同步代码与 `assets/`，配置运行目录下的 `.env`（不要把真实 Token / Key 写入仓库）。
-3. 使用 systemd、Supervisor 或面板进程管理守护 `./bobao`。
+1. 服务器安装 Go，或直接上传 `make linux` 得到的 `bobao-linux`。大杂烩开奖频道用 `go build -o kan28 .`。
+2. 同步代码与 `assets/`，配置运行目录下的 `.env`（不要把真实 Token / Key 写入仓库）。运行目录必须留下 `.git` 和源码。
+3. 使用 systemd、Supervisor 或面板进程管理守护进程。大杂烩的单元文件执行 `./kan28`。
 4. 部署后由运维在面板启动或重启进程；更新代码后重复：拉代码 → 构建 → 人工启停 → 观察日志。
 
 ### 健康检查
