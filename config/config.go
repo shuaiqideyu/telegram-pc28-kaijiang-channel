@@ -38,7 +38,7 @@ func NewConfig() (*Config, error) {
 		cfg.APIBase = "https://api.telegram.org"
 	}
 	if cfg.Yu28Base == "" {
-		cfg.Yu28Base = "https://yu28.me"
+		cfg.Yu28Base = "https://yu28.org"
 	}
 	if cfg.BotToken == "" {
 		return nil, fmt.Errorf("缺少 TELEGRAM_BOT_TOKEN")

@@ -2,7 +2,7 @@
 
 面向 Telegram **频道**的加拿大 28（PC28）开奖自动播报机器人。
 
-新开奖到达后，自动向频道发送图文消息。数据来自 [yu28 开放接口](https://yu28.me/developers/open-api.llms.md)。开源分享，允许二开与商用。
+新开奖到达后，自动向频道发送图文消息。数据来自 [yu28 开放接口](https://yu28.org/developers/open-api.llms.md)。开源分享，允许二开与商用。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.25+-00ADD8.svg)](https://go.dev/)
@@ -42,7 +42,7 @@
 
 ```text
                  ┌─────────────────────────┐
-                 │   yu28.me JSON API      │
+                 │   yu28.org JSON API      │
                  │  /api/kj.json           │
                  └───────────┬─────────────┘
                              │ HTTP 轮询 + 查询参数 key
@@ -134,7 +134,7 @@ cp .env.example .env
 TELEGRAM_BOT_TOKEN=123456:ABC...
 TELEGRAM_CHANNEL_ID=-100xxxxxxxxxx
 YU28_API_KEY=
-YU28_BASE=https://yu28.me
+YU28_BASE=https://yu28.org
 DEBUG_DM=1
 ```
 
@@ -143,7 +143,7 @@ DEBUG_DM=1
 | `TELEGRAM_BOT_TOKEN` | 是 | BotFather 发放的 Token |
 | `TELEGRAM_CHANNEL_ID` | 是 | 频道数字 ID（通常为负数） |
 | `YU28_API_KEY` | 是 | yu28 个人 Key，请求时放进查询参数 `key` |
-| `YU28_BASE` | 否 | 默认 `https://yu28.me` |
+| `YU28_BASE` | 否 | 默认 `https://yu28.org` |
 | `DEBUG_DM` | 否 | `1` / `true` / `yes` / `on` 时不向频道播报，仅私信 `1` 预览 |
 
 ### 3. 编译与运行
