@@ -34,7 +34,7 @@ func InitDrawSource(baseURL, apiKey string) {
 	drawAPIKey = strings.TrimSpace(apiKey)
 	base := strings.TrimRight(strings.TrimSpace(baseURL), "/")
 	if base == "" {
-		base = "https://yu28.top"
+		base = "https://yu28.me"
 	}
 	kjURL = base + "/api/kj.json"
 	ylURL = base + "/api/yl.json"
